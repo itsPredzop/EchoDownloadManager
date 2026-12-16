@@ -1,0 +1,24 @@
+Echo Download Manager v1.0.0
+========================================================================
+
+Thank you for choosing Echo Download Manager!
+
+Key Features:
+  - Video & Audio Downloads: Supports YouTube, Vimeo, TikTok, SoundCloud,
+    Twitch, X, Pinterest, Spotify/Suno track resolution, and direct HTTP
+    file transfers.
+  - Flexible Formats & Quality: Download in MP4, MKV, WebM, MP3, WAV, or
+    images (PNG, JPG, WebP, SVG) with selectable resolution and bitrate.
+  - Clip Trimming & Image Tools: Trim video/audio start & end ranges,
+    scrape webpage image galleries, convert formats, and strip EXIF data.
+  - Browser Integration: Works with the "Send to Echo" browser extension
+    (available on the Chrome Web Store) for one-click sending.
+  - System Tray & Mobile Transfer: Runs quietly in the background and
+    supports local QR-code transfers to your phone.
+
+Notes:
+  - No Python installation is required.
+  - Your settings, queue, and history are stored safely in your Windows
+    Local AppData folder so updates keep your data intact.
+
+Click "Next" to choose your installation location and options.

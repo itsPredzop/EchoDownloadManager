@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Echo Download Manager</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="vendor/lucide.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Window Titlebar -->
+    <header class="app-header">
+      <div class="header-left pywebview-drag-region" style="flex:1;height:100%">
+        <div class="brand">
+          <img src="icon.png" class="brand-logo" alt="Echo Download Manager" />
+          <span class="brand-name">Echo Download Manager</span>
+        </div>
+        <span class="version-pill" id="hdrVersion">v1.0.0</span>
+        <button class="update-pill" id="btnHdrUpdate" style="display:none" title="New update available — click to install">
+          <i data-lucide="arrow-up-circle"></i><span id="hdrUpdateText">Update Available</span>
+        </button>
+      </div>
+
+      <div class="header-right">
+        <button class="win-btn" id="btnThemeToggle" title="Toggle Dark / Light Theme">
+          <i data-lucide="sun" id="themeIcon"></i>
+        </button>
+        <button class="win-btn" id="btnMinimize" title="Minimize">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button class="win-btn" id="btnMaximize" title="Maximize">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+        </button>
+        <button class="win-btn close" id="btnClose" title="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ABDM-style Action Toolbar -->
+    <nav class="ab-toolbar">
+      <div class="toolbar-group">
+        <button class="tb-btn primary" id="btnOpenAddUrl">
+          <i data-lucide="plus"></i><span data-i18n="add_url">Add URL</span>
+        </button>
+        <button class="tb-btn" id="btnOpenImageExtractor">
+          <i data-lucide="images"></i><span data-i18n="grab_images">Grab Images</span>
+        </button>
+        <div class="toolbar-sep"></div>
+        <button class="tb-btn" id="btnResumeAll">
+          <i data-lucide="play"></i><span data-i18n="resume_all">Resume All</span>
+        </button>
+        <button class="tb-btn warn" id="btnStopAll">
+          <i data-lucide="pause"></i><span data-i18n="stop_all">Stop All</span>
+        </button>
+        <div class="toolbar-sep"></div>
+        <button class="tb-btn" id="btnClearCompleted">
+          <i data-lucide="check-check"></i><span data-i18n="clear_completed">Clear Completed</span>
+        </button>
+        <button class="tb-btn" id="btnClearErrors">
+          <i data-lucide="alert-circle"></i><span data-i18n="clear_errors">Clear Errors</span>
+        </button>
+        <button class="tb-btn danger" id="btnClearAll">
+          <i data-lucide="trash-2"></i><span data-i18n="clear_all">Clear All</span>
+        </button>
+      </div>
+
+      <div class="toolbar-right">
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input type="text" class="search-input" id="globalSearch" data-i18n-ph="search_placeholder" placeholder="Search downloads..." />
+        </div>
+        <select class="select-control" id="homeSort">
+          <option value="newest" data-i18n="sort_newest">Newest</option>
+          <option value="name" data-i18n="sort_name">Name (A–Z)</option>
+          <option value="progress" data-i18n="sort_progress">Progress</option>
+          <option value="size" data-i18n="sort_size">Size</option>
+          <option value="speed" data-i18n="sort_speed">Speed</option>
+          <option value="status" data-i18n="sort_status">Status</option>
+        </select>
+      </div>
+    </nav>
+
+    <!-- Two-Pane AB Download Manager Workspace -->
+    <div class="workspace">
+      <!-- Left Category Sidebar -->
+      <aside class="ab-sidebar">
+        <div class="sidebar-group">
+          <div class="sidebar-label" data-i18n="sb_categories">Categories</div>
+          <div id="platformCategoriesList" style="display:flex;flex-direction:column;gap:2px"></div>
+        </div>
+
+        <div class="sidebar-group" style="margin-top:auto">
+          <div class="sidebar-label" data-i18n="sb_tools">Tools</div>
+          <button class="side-item active" data-filter="all">
+            <span class="side-item-left"><i data-lucide="home"></i><span data-i18n="sb_all">All Downloads</span></span>
+          </button>
+          <button class="side-item" data-nav="queue">
+            <span class="side-item-left"><i data-lucide="list-ordered"></i><span data-i18n="sb_queue_mgr">Queue Manager</span></span>
+          </button>
+          <button class="side-item" data-nav="history">
+            <span class="side-item-left"><i data-lucide="history"></i><span data-i18n="sb_history">History</span></span>
+          </button>
+          <button class="side-item" data-nav="settings">
+            <span class="side-item-left"><i data-lucide="settings"></i><span data-i18n="sb_settings">Settings</span></span>
+          </button>
+        </div>
+
+        <!-- Live Speed Sparkline & Session Stats -->
+        <div class="spark-card">
+          <div class="spark-head">
+            <span data-i18n="sb_live_speed">Live Speed</span>
+            <span class="tabular spark-cur" id="statCurSpeed">0 B/s</span>
+          </div>
+          <svg class="spark-svg" viewBox="0 0 180 38" preserveAspectRatio="none">
+            <polyline id="sparkLine" fill="none" stroke="#2B8CFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="0,36 180,36" />
+          </svg>
+          <div class="spark-foot tabular">
+            <span><span data-i18n="sb_peak">Peak</span>: <strong id="statPeakSpeed">0 B/s</strong></span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Main Content -->
+      <main class="main-content">
+        <!-- DOWNLOADS TABLE VIEW -->
+        <section class="view-section active" id="view-home">
+          <div class="view-subheader">
+            <div class="view-subheader-left">
+              <h2 id="homeViewTitle">All Downloads</h2>
+              <span class="sub-desc" id="homeViewSub">Showing all active, queued, paused, and completed transfers</span>
+            </div>
+          </div>
+          <div class="table-shell" id="homeTableShell">
+            <div class="table-head home-grid">
+              <div data-i18n="col_name">Name</div>
+              <div data-i18n="col_platform">Platform</div>
+              <div data-i18n="col_format">Format</div>
+              <div data-i18n="col_size">Size</div>
+              <div data-i18n="col_progress">Progress</div>
+              <div data-i18n="col_speed">Speed</div>
+              <div data-i18n="col_time_left">Time Left</div>
+              <div data-i18n="col_status">Status</div>
+              <div style="text-align:right" data-i18n="col_actions">Actions</div>
+            </div>
+            <div class="table-body" id="homeTableBody"></div>
+          </div>
+          <div class="photos-grid" id="photosGrid" style="display:none"></div>
+        </section>
+
+        <!-- QUEUE MANAGER VIEW -->
+        <section class="view-section" id="view-queue">
+          <div class="view-subheader">
+            <div class="view-subheader-left">
+              <h2 data-i18n="queue_title">Queue Manager</h2>
+              <span class="sub-desc" data-i18n="queue_sub">Drag and drop rows to reorder download priority</span>
+            </div>
+            <button class="btn" id="btnStartQueueAll"><i data-lucide="play"></i><span data-i18n="resume_queue">Resume Queue</span></button>
+          </div>
+          <div class="table-shell">
+            <div class="table-head queue-grid">
+              <div>#</div>
+              <div data-i18n="col_title">Title</div>
+              <div data-i18n="col_source_platform">Source Platform</div>
+              <div data-i18n="col_format">Format</div>
+              <div data-i18n="col_est_size">Est. Size</div>
+              <div data-i18n="col_queue_status">Queue Status</div>
+              <div style="text-align:right" data-i18n="col_actions">Actions</div>
+            </div>
+            <div class="table-body" id="queueTableBody"></div>
+          </div>
+        </section>
+
+        <!-- HISTORY VIEW -->
+        <section class="view-section" id="view-history">
+          <div class="view-subheader">
+            <div class="view-subheader-left">
+              <h2 data-i18n="history_title">History</h2>
+              <span class="sub-desc" data-i18n="history_sub">Chronological log of completed, failed, and cancelled tasks</span>
+            </div>
+            <button class="btn" id="btnClearHistory"><i data-lucide="trash-2"></i><span data-i18n="clear_history">Clear History</span></button>
+          </div>
+          <div class="table-shell">
+            <div class="table-head history-grid">
+              <div data-i18n="col_name">Name</div>
+              <div data-i18n="col_platform">Platform</div>
+              <div data-i18n="col_format">Format</div>
+              <div data-i18n="col_size">Size</div>
+              <div data-i18n="col_status">Status</div>
+              <div data-i18n="col_timestamp">Timestamp</div>
+              <div style="text-align:right" data-i18n="col_actions">Actions</div>
+            </div>
+            <div class="table-body" id="historyTableBody"></div>
+          </div>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section class="view-section" id="view-settings">
+          <div class="view-subheader">
+            <div class="view-subheader-left">
+              <h2 data-i18n="settings_title">Settings</h2>
+              <span class="sub-desc" data-i18n="settings_sub">Configure Babylone engine, formats, queue rules, and appearance</span>
+            </div>
+            <button class="btn primary" id="btnSaveSettings"><i data-lucide="save"></i><span data-i18n="save_changes">Save Changes</span></button>
+          </div>
+
+          <div class="settings-layout">
+            <aside class="settings-nav" id="settingsNav">
+              <button class="settings-nav-btn active" data-sec="general"><i data-lucide="sliders-horizontal"></i><span data-i18n="set_general">General</span></button>
+              <button class="settings-nav-btn" data-sec="downloads"><i data-lucide="download"></i><span data-i18n="set_downloads">Downloads</span></button>
+              <button class="settings-nav-btn" data-sec="formats"><i data-lucide="file-video"></i><span data-i18n="set_formats">Formats</span></button>
+              <button class="settings-nav-btn" data-sec="queue"><i data-lucide="list-ordered"></i><span data-i18n="set_queue">Queue</span></button>
+              <button class="settings-nav-btn" data-sec="notifications"><i data-lucide="bell"></i><span data-i18n="set_notifications">Notifications</span></button>
+              <button class="settings-nav-btn" data-sec="appearance"><i data-lucide="palette"></i><span data-i18n="set_appearance">Appearance</span></button>
+              <button class="settings-nav-btn" data-sec="storage"><i data-lucide="hard-drive"></i><span data-i18n="set_storage">Storage</span></button>
+              <button class="settings-nav-btn" data-sec="about"><i data-lucide="info"></i><span data-i18n="set_about">About Babylone</span></button>
+            </aside>
+
+            <div class="settings-panel">
+              <!-- General -->
+              <div class="settings-pane active" id="pane-general">
+                <h2>General</h2>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_startup_t">Launch Babylone on Windows startup</strong>
+                    <span data-i18n="set_startup_d">Automatically start minimized in the background when signing in.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-launchOnStartup"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_tray_t">Minimize to system tray on close</strong>
+                    <span data-i18n="set_tray_d">Keep Babylone running in the Windows notification area when closing the window.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-minimizeToTray"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_clip_t">Clipboard URL monitoring</strong>
+                    <span data-i18n="set_clip_d">Detect supported media links when copied to the clipboard.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-clipboardMonitor"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_confirm_t">Confirm before Clear All</strong>
+                    <span data-i18n="set_confirm_d">Prompt for confirmation before removing all items from the list.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-confirmClearAll"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_lang_t">Interface Language</strong>
+                    <span data-i18n="set_lang_d">Display language for menus and status labels.</span>
+                  </div>
+                  <select class="select-control" id="set-language">
+                    <option value="English">English</option>
+                    <option value="Français">Français</option>
+                    <option value="العربية">العربية</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Downloads -->
+              <div class="settings-pane" id="pane-downloads">
+                <h2 data-i18n="set_downloads">Downloads</h2>
+                <div class="setting-row">
+                  <div class="setting-info" style="flex:1">
+                    <strong data-i18n="set_folder_t">Default Output Folder</strong>
+                    <span data-i18n="set_folder_d">Destination directory for newly added downloads.</span>
+                  </div>
+                  <div class="folder-picker" style="width:340px">
+                    <input type="text" class="input-control" id="set-outputFolder" />
+                    <button class="btn" id="btnPickDefaultFolder"><i data-lucide="folder-open"></i><span data-i18n="btn_browse">Browse</span></button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_conc_t">Maximum Concurrent Downloads</strong>
+                    <span data-i18n="set_conc_d">Number of simultaneous active transfers (1–6).</span>
+                  </div>
+                  <input type="number" min="1" max="6" class="input-control" style="width:90px" id="set-maxConcurrent" />
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_speed_t">Global Speed Limit (KB/s)</strong>
+                    <span data-i18n="set_speed_d">Set to 0 for unlimited bandwidth.</span>
+                  </div>
+                  <input type="number" min="0" step="100" class="input-control" style="width:110px" id="set-speedLimitKbps" />
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_retry_t">Automatic Retries on Error</strong>
+                    <span data-i18n="set_retry_d">Number of retry attempts before marking a task as failed.</span>
+                  </div>
+                  <input type="number" min="0" max="10" class="input-control" style="width:90px" id="set-autoRetryCount" />
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info" style="flex:1">
+                    <strong data-i18n="set_proxy_t">HTTP / SOCKS5 Proxy URL</strong>
+                    <span data-i18n="set_proxy_d">Optional proxy server (e.g., http://127.0.0.1:8080).</span>
+                  </div>
+                  <input type="text" class="input-control" style="width:240px" id="set-proxyUrl" placeholder="Direct connection" />
+                </div>
+                <div class="setting-row" style="align-items:flex-start">
+                  <div class="setting-info" style="flex:1">
+                    <strong data-i18n="set_excl_t">Domain / URL Exclusion List</strong>
+                    <span data-i18n="set_excl_d">Ignore these domains or wildcard patterns (one per line, e.g. *.example.com/*) when capturing from the browser.</span>
+                  </div>
+                  <textarea class="input-control" id="set-excludedDomains" rows="3" style="width:280px;resize:vertical;font-family:monospace;font-size:11.5px;line-height:1.4" placeholder="*.example.com/*&#10;mega.nz"></textarea>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info" style="flex:1">
+                    <strong data-i18n="set_ffmpeg_t">FFmpeg Engine (4K Merging &amp; MP3/WAV)</strong>
+                    <span data-i18n="set_ffmpeg_d">Required for merging 4K/1080p streams and converting audio to MP3 or WAV.</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span class="status-badge status-queued" id="ffmpegStatusBadge">Checking...</span>
+                    <button class="btn primary" id="btnInstallFfmpeg"><i data-lucide="download"></i><span data-i18n="btn_install_ffmpeg">Install ffmpeg</span></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Formats -->
+              <div class="settings-pane" id="pane-formats">
+                <h2 data-i18n="set_formats">Formats</h2>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_def_fmt_t">Default Output Container</strong>
+                    <span data-i18n="set_def_fmt_d">Pre-selected format when adding a new URL.</span>
+                  </div>
+                  <select class="select-control" id="set-defaultFormat">
+                    <option value="MP4">MP4</option>
+                    <option value="MKV">MKV</option>
+                    <option value="WEBM">WebM</option>
+                    <option value="MOV">MOV</option>
+                    <option value="MP3">MP3</option>
+                    <option value="WAV">WAV</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_def_qual_t">Default Video Quality</strong>
+                    <span data-i18n="set_def_qual_d">Preferred resolution ceiling for video streams.</span>
+                  </div>
+                  <select class="select-control" id="set-defaultQuality">
+                    <option value="4K">4K (2160p)</option>
+                    <option value="1080p">1080p Full HD</option>
+                    <option value="720p">720p HD</option>
+                    <option value="480p">480p SD</option>
+                    <option value="360p">360p</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_meta_t">Embed Media Metadata</strong>
+                    <span data-i18n="set_meta_d">Write title, creator, and upload date tags into output files.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-embedMetadata"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_thumb_t">Embed Cover Thumbnail</strong>
+                    <span data-i18n="set_thumb_d">Attach source artwork to audio and compatible video files.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-embedThumbnail"><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <!-- Queue -->
+              <div class="settings-pane" id="pane-queue">
+                <h2 data-i18n="set_queue">Queue</h2>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_auto_q_t">Auto-Start Queued Downloads</strong>
+                    <span data-i18n="set_auto_q_d">Automatically start waiting items when a slot opens.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-autoStartQueue"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_auto_res_t">Auto-Resume Interrupted Downloads on Startup</strong>
+                    <span data-i18n="set_auto_res_d">Continue downloads from where they stopped after a PC shutdown or restart.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-autoResumeOnStartup"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_max_q_t">Maximum Queue Size</strong>
+                    <span data-i18n="set_max_q_d">Limit total pending tasks in the queue manager.</span>
+                  </div>
+                  <input type="number" min="5" max="500" class="input-control" style="width:100px" id="set-maxQueueSize" />
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_on_comp_t">Action When Queue Finishes</strong>
+                    <span data-i18n="set_on_comp_d">Optional system action after all queued tasks complete.</span>
+                  </div>
+                  <select class="select-control" id="set-onCompleteAction">
+                    <option value="None">Do Nothing</option>
+                    <option value="Notify">Show Summary Notification</option>
+                    <option value="Sleep">Sleep Computer</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Notifications -->
+              <div class="settings-pane" id="pane-notifications">
+                <h2 data-i18n="set_notifications">Notifications</h2>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_notif_c_t">Notify on Download Complete</strong>
+                    <span data-i18n="set_notif_c_d">Display toast alert when a file finishes downloading.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-notifyOnComplete"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_notif_e_t">Notify on Error</strong>
+                    <span data-i18n="set_notif_e_d">Alert immediately when a transfer fails or times out.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-notifyOnError"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_sound_t">Play Completion Sound</strong>
+                    <span data-i18n="set_sound_d">Play a subtle chime when downloads finish.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-playSound"><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <!-- Appearance -->
+              <div class="settings-pane" id="pane-appearance">
+                <h2 data-i18n="set_appearance">Appearance</h2>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_theme_t">Color Theme</strong>
+                    <span data-i18n="set_theme_d">Switch between Dark and Light desktop themes.</span>
+                  </div>
+                  <select class="select-control" id="set-theme">
+                    <option value="dark">Dark (Default)</option>
+                    <option value="light">Light</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_show_thumb_t">Show Media Thumbnails</strong>
+                    <span data-i18n="set_show_thumb_d">Render preview thumbnails inside download rows.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-showThumbnails"><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <!-- Storage -->
+              <div class="settings-pane" id="pane-storage">
+                <h2 data-i18n="set_storage">Storage</h2>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_st_folder_t">Babylone Downloads Folder</strong>
+                    <span id="storageFolderPath">—</span>
+                  </div>
+                  <span class="fmt-badge tabular" id="storageUsedBadge">0 B • 0 files</span>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_st_free_t">Available Disk Space</strong>
+                    <span data-i18n="set_st_free_d">Free capacity on target download volume.</span>
+                  </div>
+                  <span class="fmt-badge tabular" id="storageDiskFree">—</span>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <strong data-i18n="set_st_clean_t">Auto-clean temporary part files</strong>
+                    <span data-i18n="set_st_clean_d">Remove orphaned partial fragments after cancellation.</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="set-autoCleanTemp"><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <!-- About -->
+              <div class="settings-pane" id="pane-about">
+                <h2 data-i18n="set_about">About Echo Download Manager</h2>
+                <div class="about-card">
+                  <img src="icon.png" width="42" height="42" alt="Echo Download Manager" style="border-radius:8px;object-fit:contain" />
+                  <div>
+                    <div style="font-size:14.5px;font-weight:700">Echo Download Manager</div>
+                    <div style="font-size:12px;color:var(--text-secondary)" id="aboutMeta">Version 1.0.0 • Build 2026.12.14 (Win64)</div>
+                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">Desktop media &amp; file transfer manager powered by Python &amp; yt-dlp.</div>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info" style="flex:1">
+                    <strong>Echo Application Updates</strong>
+                    <span>Check GitHub Releases (itsPredzop/EchoDownloadManager) and update automatically without running the wizard manually.</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+                    <span class="status-badge status-queued tabular" id="appUpdateStatusBadge">Up to date</span>
+                    <button class="btn" id="btnCheckAppUpdate"><i data-lucide="search"></i><span>Check for Updates</span></button>
+                    <button class="btn primary" id="btnInstallAppUpdate" style="display:none"><i data-lucide="download"></i><span>Update Now</span></button>
+                  </div>
+                </div>
+                <div class="update-notes-box" id="appUpdateNotesBox" style="display:none">
+                  <div class="update-notes-head">
+                    <strong id="appUpdateReleaseTitle">Release Notes</strong>
+                  </div>
+                  <pre class="update-notes-body" id="appUpdateNotesBody"></pre>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info" style="flex:1">
+                    <strong data-i18n="set_ytdlp_t">Download Engine (yt-dlp)</strong>
+                    <span data-i18n="set_ytdlp_d">Keep platform extractors up to date for YouTube, Instagram, TikTok, Facebook, and Pinterest.</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span class="status-badge status-queued tabular" id="ytdlpStatusBadge">—</span>
+                    <button class="btn primary" id="btnUpdateYtdlp"><i data-lucide="refresh-cw"></i><span data-i18n="btn_update_ytdlp">Update Download Engine</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="status-bar">
+      <div class="status-left">
+        <span class="status-item" id="sbVersion">Echo Download Manager v1.0.0</span>
+        <span>•</span>
+        <span class="status-item" id="sbBuild">Build 2026.12.14 (Win64)</span>
+      </div>
+      <div class="status-right">
+        <span class="status-item"><span class="ready-dot"></span><span data-i18n="sb_ready">System Ready</span></span>
+        <span>•</span>
+        <span class="status-item" id="sbBackend" data-i18n="sb_connected">Engine Connected</span>
+        <span>•</span>
+        <span class="status-item tabular" id="sbActivity">Idle</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add URL Modal -->
+  <div class="modal-backdrop" id="addUrlModal">
+    <div class="modal-card" id="addUrlModalCard">
+      <div class="modal-resize-handle left" data-resize-dir="-1" title="Drag to resize"></div>
+      <div class="modal-resize-handle right" data-resize-dir="1" title="Drag to resize"></div>
+      <div class="modal-header">
+        <h3><i data-lucide="link"></i><span data-i18n="modal_add_title">Add Download URL</span></h3>
+        <button class="win-btn" id="btnCloseModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="url-input-row">
+          <input type="text" class="input-control" id="addUrlInput" data-i18n-ph="modal_url_ph" placeholder="Paste video, audio, or direct file URL (https://...)" />
+        </div>
+
+        <div class="media-preview" id="mediaPreview">
+          <div class="preview-thumb" id="previewThumb">
+            <i data-lucide="film"></i>
+          </div>
+          <div class="preview-meta">
+            <div class="preview-title" id="previewTitle" data-i18n="modal_preview_title">Paste a URL to auto-detect media</div>
+            <div class="preview-desc" id="previewDesc" data-i18n="modal_preview_desc">Supports YouTube, Vimeo, TikTok, SoundCloud, Twitch, X, and direct HTTP file links.</div>
+            <div class="preview-tags">
+              <span class="meta-chip" id="chipPlatform"><i data-lucide="globe" style="width:12px;height:12px"></i><span>Auto-detect</span></span>
+              <span class="meta-chip" id="chipCreator"><i data-lucide="user" style="width:12px;height:12px"></i><span>—</span></span>
+              <span class="meta-chip" id="chipDuration"><i data-lucide="clock" style="width:12px;height:12px"></i><span>00:00</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid" id="addFormGrid">
+          <div class="form-field">
+            <label data-i18n="lbl_output_format">Output Format</label>
+            <select class="select-control" id="addFormat">
+              <option value="MP4">MP4 (Video)</option>
+              <option value="MKV">MKV (Matroska)</option>
+              <option value="WEBM">WebM</option>
+              <option value="MOV">MOV (QuickTime)</option>
+              <option value="MP3">MP3 (Audio)</option>
+              <option value="WAV">WAV (Lossless Audio)</option>
+              <option value="PNG">PNG (Image)</option>
+              <option value="JPG">JPG (Image)</option>
+              <option value="WEBP">WebP (Image)</option>
+              <option value="GIF">GIF (Image)</option>
+            </select>
+          </div>
+          <div class="form-field" id="qualityField">
+            <label data-i18n="lbl_quality">Quality</label>
+            <select class="select-control" id="addQuality">
+              <option value="4K">4K (2160p)</option>
+              <option value="1080p" selected>1080p Full HD</option>
+              <option value="720p">720p HD</option>
+              <option value="480p">480p SD</option>
+              <option value="360p">360p</option>
+              <option value="320 kbps">320 kbps (Audio)</option>
+              <option value="192 kbps">192 kbps (Audio)</option>
+              <option value="Lossless">Lossless</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid" id="clipRangeField">
+          <div class="form-field">
+            <label data-i18n="lbl_clip_from">Clip From (Optional)</label>
+            <input type="text" class="input-control tabular" id="addClipStart" placeholder="00:00 (e.g. 01:20)" />
+          </div>
+          <div class="form-field">
+            <label data-i18n="lbl_clip_to">Clip To (Optional)</label>
+            <input type="text" class="input-control tabular" id="addClipEnd" placeholder="02:45" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label data-i18n="lbl_output_folder">Output Folder</label>
+          <div class="folder-picker">
+            <input type="text" class="input-control" id="addOutputFolder" />
+            <button class="btn" id="btnPickAddFolder"><i data-lucide="folder-open"></i><span data-i18n="btn_browse">Browse</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn" id="btnDownloadThumb" style="display:none;margin-right:auto"><i data-lucide="image"></i><span data-i18n="btn_dl_thumb">Download Thumbnail</span></button>
+        <button class="btn" id="btnAddToQueue"><i data-lucide="list-plus"></i><span data-i18n="btn_add_queue">Add to Queue</span></button>
+        <button class="btn primary" id="btnStartDownload"><i data-lucide="download"></i><span data-i18n="btn_start_dl">Start Download</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Download Modal -->
+  <div class="modal-backdrop" id="renameModal">
+    <div class="modal-card" style="width:440px">
+      <div class="modal-header">
+        <h3><i data-lucide="pencil"></i><span data-i18n="modal_rename_title">Rename Download</span></h3>
+        <button class="win-btn" id="btnCloseRenameModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-field">
+          <label data-i18n="lbl_new_name">New Name</label>
+          <input type="text" class="input-control" id="renameInput" placeholder="Enter new file or media name..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelRename" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn primary" id="btnConfirmRename"><i data-lucide="check"></i><span data-i18n="btn_save_name">Save Name</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" id="deleteConfirmModal">
+    <div class="modal-card" style="width:460px">
+      <div class="modal-header">
+        <h3><i data-lucide="trash-2"></i><span data-i18n="modal_del_title">Remove Download</span></h3>
+        <button class="win-btn" id="btnCloseDeleteModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.45" id="deleteConfirmMsg" data-i18n="modal_del_desc">Do you want to remove this entry from the list only, or also permanently delete the file from disk?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnDelCancel" data-i18n="btn_cancel" style="margin-right:auto">Cancel</button>
+        <button class="btn" id="btnDelListOnly"><i data-lucide="list-x"></i><span data-i18n="btn_remove_list">Remove from List</span></button>
+        <button class="btn danger" id="btnDelCompletely" style="background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.45);color:#f87171"><i data-lucide="trash-2"></i><span data-i18n="btn_delete_disk">Delete Completely</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duplicate Detection Modal -->
+  <div class="modal-backdrop" id="duplicateModal">
+    <div class="modal-card" style="width:470px">
+      <div class="modal-header">
+        <h3><i data-lucide="copy-check"></i><span data-i18n="modal_dup_title">Duplicate Download Detected</span></h3>
+        <button class="win-btn" id="btnCloseDupModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12.5px;color:var(--text-secondary)" id="dupMessage">This file or URL already exists in your downloads.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnDupCancel" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn" id="btnDupOverwrite" data-i18n="btn_overwrite">Overwrite</button>
+        <button class="btn primary" id="btnDupAutoRename"><i data-lucide="file-plus"></i><span data-i18n="btn_auto_rename">Auto-Rename (1)</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checksum Verifier Modal -->
+  <div class="modal-backdrop" id="checksumModal">
+    <div class="modal-card" style="width:540px">
+      <div class="modal-header">
+        <h3><i data-lucide="shield-check"></i><span data-lucide="shield-check" style="display:none"></span><span data-i18n="modal_cs_title">File Checksum Verifier</span></h3>
+        <button class="win-btn" id="btnCloseChecksumModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px;color:var(--text-secondary)" id="csFileName">—</div>
+        <div class="form-field">
+          <label>SHA-256</label>
+          <div class="folder-picker">
+            <input type="text" class="input-control tabular" id="csSha256" readonly />
+            <button class="btn" data-copy-cs="csSha256"><i data-lucide="copy"></i></button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>MD5</label>
+          <div class="folder-picker">
+            <input type="text" class="input-control tabular" id="csMd5" readonly />
+            <button class="btn" data-copy-cs="csMd5"><i data-lucide="copy"></i></button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>SHA-1</label>
+          <div class="folder-picker">
+            <input type="text" class="input-control tabular" id="csSha1" readonly />
+            <button class="btn" data-copy-cs="csSha1"><i data-lucide="copy"></i></button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label data-i18n="lbl_expected_hash">Verify Expected Hash (Optional)</label>
+          <div class="folder-picker">
+            <input type="text" class="input-control tabular" id="csExpectedInput" placeholder="Paste SHA-256, MD5, or SHA-1 to verify..." />
+            <span class="status-badge status-queued" id="csMatchBadge" style="min-width:96px;justify-content:center">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn primary" id="btnDoneChecksum" data-i18n="btn_close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send to Phone QR Modal -->
+  <div class="modal-backdrop" id="qrShareModal">
+    <div class="modal-card" style="width:420px">
+      <div class="modal-header">
+        <h3><i data-lucide="smartphone"></i><span data-i18n="modal_qr_title">Send to Phone (Wi-Fi)</span></h3>
+        <button class="win-btn" id="btnCloseQrModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="align-items:center;text-align:center">
+        <div style="font-size:12.5px;font-weight:600;color:var(--text-primary);word-break:break-all" id="qrFileName">—</div>
+        <div style="background:#ffffff;padding:12px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;margin:6px 0">
+          <img id="qrCodeImg" src="" alt="QR Code" style="width:200px;height:200px;display:block" />
+        </div>
+        <p style="font-size:11.5px;color:var(--text-secondary)" data-i18n="modal_qr_desc">Connect your phone to the same Wi-Fi network and scan with your camera to download.</p>
+        <div class="form-field" style="width:100%;text-align:left">
+          <label data-i18n="lbl_wifi_url">Local Wi-Fi Link</label>
+          <div class="folder-picker">
+            <input type="text" class="input-control tabular" id="qrShareUrl" readonly />
+            <button class="btn" id="btnCopyQrUrl"><i data-lucide="copy"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn primary" id="btnDoneQrModal" data-i18n="btn_close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update Expired Download URL Modal -->
+  <div class="modal-backdrop" id="updateUrlModal">
+    <div class="modal-card" style="width:480px">
+      <div class="modal-header">
+        <h3><i data-lucide="refresh-cw"></i><span data-i18n="modal_upd_url_title">Update Download URL</span></h3>
+        <button class="win-btn" id="btnCloseUpdUrlModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12px;color:var(--text-secondary)" data-i18n="modal_upd_url_desc">Paste a fresh link to resume this download while keeping existing progress.</p>
+        <div class="form-field">
+          <label data-i18n="lbl_new_url">New URL</label>
+          <input type="text" class="input-control" id="updUrlInput" placeholder="https://..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelUpdUrl" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn primary" id="btnConfirmUpdUrl"><i data-lucide="play"></i><span data-i18n="btn_upd_resume">Update &amp; Resume</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drag & Drop Overlay -->
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-box">
+      <i data-lucide="upload-cloud"></i>
+      <strong data-i18n="drop_title">Drop URL or .txt file to download</strong>
+      <span data-i18n="drop_sub">Single links open the Add URL dialog; .txt files queue all URLs in batch</span>
+    </div>
+  </div>
+
+  <!-- Photos App Lightbox Viewer Modal -->
+  <div class="modal-backdrop" id="photoViewerModal">
+    <div class="photo-viewer-card">
+      <div class="modal-header">
+        <h3 style="min-width:0;overflow:hidden"><i data-lucide="image"></i><span id="pvTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Image</span></h3>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="fmt-badge" id="pvMeta">—</span>
+          <button class="btn" id="btnPvOpenFile"><i data-lucide="external-link"></i><span data-i18n="act_open_file">Open File</span></button>
+          <button class="btn" id="btnPvOpenFolder"><i data-lucide="folder-open"></i><span data-i18n="act_open_folder">Open Folder</span></button>
+          <button class="win-btn" id="btnClosePhotoViewer"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+      <div class="pv-stage">
+        <button class="pv-nav prev" id="btnPhotoPrev"><i data-lucide="chevron-left"></i></button>
+        <img id="pvImage" src="" alt="" />
+        <button class="pv-nav next" id="btnPhotoNext"><i data-lucide="chevron-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Webpage Image Extractor Modal -->
+  <div class="modal-backdrop" id="imageExtractorModal">
+    <div class="modal-card" style="width:760px;max-height:86vh">
+      <div class="modal-header">
+        <h3><i data-lucide="images"></i><span data-i18n="modal_ext_title">Webpage Image Extractor</span></h3>
+        <button class="win-btn" id="btnCloseExtModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="min-height:0;overflow:hidden">
+        <div class="url-input-row">
+          <input type="text" class="input-control" id="extPageUrlInput" placeholder="https://example.com/gallery" />
+          <button class="btn primary" id="btnScanPageImages"><i data-lucide="search"></i><span data-i18n="btn_scan">Scan Page</span></button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="font-size:12px;color:var(--text-secondary)" id="extStatusText">—</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn" id="btnExtSelectAll" data-i18n="btn_select_all">Select All</button>
+          </div>
+        </div>
+        <div class="extractor-grid" id="extractorGrid"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelExt" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn primary" id="btnExtDownloadSelected"><i data-lucide="download"></i><span data-i18n="btn_dl_selected">Download Selected</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Convert Image Modal -->
+  <div class="modal-backdrop" id="convertImageModal">
+    <div class="modal-card" style="width:420px">
+      <div class="modal-header">
+        <h3><i data-lucide="repeat"></i><span data-i18n="modal_conv_title">Convert Image</span></h3>
+        <button class="win-btn" id="btnCloseConvertModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px;color:var(--text-secondary)" id="convFileName">—</div>
+        <div class="form-field">
+          <label data-i18n="lbl_target_fmt">Target Format</label>
+          <select class="select-control" id="convTargetFormat">
+            <option value="PNG">PNG</option>
+            <option value="JPG">JPG</option>
+            <option value="WEBP">WebP</option>
+            <option value="ICO">ICO (Windows Icon)</option>
+            <option value="GIF">GIF</option>
+            <option value="BMP">BMP</option>
+            <option value="PDF">PDF</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelConvert" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn primary" id="btnConfirmConvert"><i data-lucide="check"></i><span data-i18n="btn_convert">Convert</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right-Click Context Menu -->
+  <div class="ctx-menu" id="rowContextMenu" role="menu"></div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

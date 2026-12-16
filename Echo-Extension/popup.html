@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Send to Echo</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="card">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="Echo" class="logo" />
+        <div>
+          <div class="title">Send to Echo</div>
+          <div class="subtitle">Echo Download Manager</div>
+        </div>
+      </div>
+      <div class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Checking...</span>
+      </div>
+    </header>
+
+    <main class="body">
+      <label class="field-label" for="urlInput">URL</label>
+      <input type="text" id="urlInput" class="input" placeholder="https://..." />
+
+      <div class="grid">
+        <div>
+          <label class="field-label" for="formatSelect">Format</label>
+          <select id="formatSelect" class="select">
+            <option value="AUTO" selected>Auto-detect</option>
+            <option value="MP4">MP4 (Video)</option>
+            <option value="MKV">MKV (Matroska)</option>
+            <option value="WEBM">WebM</option>
+            <option value="MP3">MP3 (Audio)</option>
+            <option value="WAV">WAV (Lossless)</option>
+            <option value="PNG">PNG (Image)</option>
+            <option value="JPG">JPG (Image)</option>
+            <option value="WEBP">WebP (Image)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="qualitySelect">Quality</label>
+          <select id="qualitySelect" class="select">
+            <option value="4K">4K (2160p)</option>
+            <option value="1080p" selected>1080p HD</option>
+            <option value="720p">720p HD</option>
+            <option value="480p">480p</option>
+            <option value="320 kbps">320 kbps</option>
+            <option value="Lossless">Lossless</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="feedback" id="feedbackMsg"></div>
+    </main>
+
+    <footer class="footer">
+      <button id="btnDownloadNow" class="btn primary">Download Now</button>
+      <div class="footer-row">
+        <button id="btnAddQueue" class="btn">Add to Queue</button>
+        <button id="btnThumb" class="btn">Thumbnail</button>
+        <button id="btnOpenEcho" class="btn">Open in Echo</button>
+      </div>
+      <button id="btnToggleExclude" class="btn subtle">Exclude This Site</button>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

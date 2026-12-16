@@ -1,0 +1,15 @@
+Installation Summary & Tips
+========================================================================
+
+Echo Download Manager has been installed on your computer.
+
+Optional — "Send to Echo" Browser Extension:
+  - Install the "Send to Echo" extension from the Chrome Web Store to
+    send videos, audio, links, and images directly to Echo while
+    browsing.
+
+Tip:
+  - FFmpeg (for 1080p+/4K video merging and MP3/WAV conversion) is
+    automatically downloaded on first launch if not already installed.
+
+Click "Next" to finish Setup.
