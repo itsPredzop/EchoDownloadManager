@@ -12,7 +12,11 @@
 [![License](https://img.shields.io/github/license/itsPredzop/EchoDownloadManager?style=flat-square&color=16A34A)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/itsPredzop/EchoDownloadManager/total?style=flat-square&color=7C3AED)](https://github.com/itsPredzop/EchoDownloadManager/releases)
 
-[Download Installer](https://github.com/itsPredzop/EchoDownloadManager/releases/latest) · [Features](#-features) · [Browser Extension](#-browser-extension) · [Build from Source](#-build-from-source) · [Contributing](CONTRIBUTING.md)
+[Download Installer](https://github.com/itsPredzop/EchoDownloadManager/releases/latest) · [Features](#-features) · [Screenshots](#-screenshots) · [Browser Extension](#-browser-extension) · [Build from Source](#-build-from-source) · [Contributing](CONTRIBUTING.md)
+
+<br />
+
+<img src="docs/screenshots/github-banner.png" alt="Echo Download Manager Banner" width="100%" />
 
 </div>
 
@@ -21,6 +25,22 @@
 ## Overview
 
 **Echo Download Manager** is a lightweight, native-feeling Windows desktop application built with Python, `pywebview` (Microsoft Edge WebView2), and `yt-dlp`. It combines a clean queue-driven download manager with media extraction, format conversion, webpage image scraping, QR mobile file sharing, and browser integration — packaged with a Windows Setup wizard and silent in-app updates.
+
+---
+
+## 📸 Screenshots
+
+| Dark Mode | Light Mode |
+| :---: | :---: |
+| ![Echo Download Manager Dark Mode](docs/screenshots/home-dark.png) | ![Echo Download Manager Light Mode](docs/screenshots/home-light.png) |
+
+<details>
+<summary><strong>Add URL & Media Preview Dialog</strong></summary>
+<br />
+<p align="center">
+  <img src="docs/screenshots/add-url-dark.png" alt="Add Download URL Modal" width="88%" />
+</p>
+</details>
 
 ---
 
