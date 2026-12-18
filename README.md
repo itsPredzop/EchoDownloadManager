@@ -67,13 +67,28 @@
 
 ---
 
-## 📦 Installation (Windows)
+## Download and Install the App
 
-No Python installation is required to use Echo Download Manager.
+[![GitHub Releases](https://img.shields.io/badge/GitHub_Releases-Download-181717?style=flat-square&logo=github)](https://github.com/itsPredzop/EchoDownloadManager/releases/latest) [![Windows](https://img.shields.io/badge/Windows_10%2F11_(x64)-2563EB?style=flat-square&logo=windows)](https://github.com/itsPredzop/EchoDownloadManager/releases/latest)
 
-1. Download the latest **`EchoDownloadManager_Setup_x.y.z.exe`** from the **[Releases](https://github.com/itsPredzop/EchoDownloadManager/releases/latest)** page.
-2. Run the setup wizard and choose your installation folder and shortcuts.
-3. Launch **Echo Download Manager** — FFmpeg is set up automatically on first run.
+**Quick install script (Windows PowerShell)**
+
+The fastest way to download and launch the latest official installer on Windows:
+
+```powershell
+irm https://raw.githubusercontent.com/itsPredzop/EchoDownloadManager/main/scripts/install.ps1 | iex
+```
+
+**Manual Installer (Windows 10 / 11 x64)**
+
+1. Download the latest **`EchoDownloadManager_Setup_x.y.z.exe`** from **[GitHub Releases](https://github.com/itsPredzop/EchoDownloadManager/releases/latest)**.
+2. Run the setup wizard and choose your installation folder and shortcuts (no Python required).
+3. Launch **Echo Download Manager** — FFmpeg is installed automatically on first run.
+
+> [!WARNING]
+> Only download **Echo Download Manager** from this official repository (`itsPredzop/EchoDownloadManager`). Any version on third-party stores or unofficial sites claiming to be related to this project should be considered **UNSAFE**.
+
+To uninstall at any time, use **Windows Settings → Installed apps → Echo Download Manager**, or view all versions on the [Releases](https://github.com/itsPredzop/EchoDownloadManager/releases) page.
 
 ---
 
