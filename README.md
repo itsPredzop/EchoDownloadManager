@@ -12,7 +12,7 @@
 [![License](https://img.shields.io/github/license/itsPredzop/EchoDownloadManager?style=flat-square&color=16A34A)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/itsPredzop/EchoDownloadManager/total?style=flat-square&color=7C3AED)](https://github.com/itsPredzop/EchoDownloadManager/releases)
 
-[Download Installer](https://github.com/itsPredzop/EchoDownloadManager/releases/latest) · [Features](#-features) · [Screenshots](#-screenshots) · [Browser Extension](#-browser-extension) · [Build from Source](#-build-from-source) · [Contributing](CONTRIBUTING.md)
+[Download Installer](https://github.com/itsPredzop/EchoDownloadManager/releases/latest) · [Features](#-features) · [Screenshots](#-screenshots) · [Browser Extension](#-browser-extension) · [Contributing](CONTRIBUTING.md)
 
 <br />
 
@@ -85,34 +85,6 @@ To load it locally in Chrome or Edge:
 1. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
 2. Click **Load unpacked** and select the [`Echo-Extension`](Echo-Extension) folder.
 3. Keep Echo Download Manager running (open or in the system tray) and use the toolbar icon or right-click menu (**Send to Echo**) on any page, link, video, audio, or image.
-
----
-
-## 🛠️ Build from Source
-
-### Prerequisites
-- **Windows 10 / 11 (x64)**
-- **Python 3.12+** (with Microsoft Edge WebView2 Runtime, preinstalled on Windows 10/11)
-- **[Inno Setup 6](https://jrsoftware.org/isinfo.php)** *(only needed to compile the Windows Setup `.exe`)*
-
-### 1. Run in Development Mode
-```powershell
-git clone https://github.com/itsPredzop/EchoDownloadManager.git
-cd EchoDownloadManager
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py
-```
-Or double-click `launch_babylone.bat` after creating `.venv`.
-
-### 2. Build the Standalone App & Windows Installer
-Run the automated build script:
-```powershell
-.\build_installer.bat
-```
-This builds:
-- `dist\EchoDownloadManager\EchoDownloadManager.exe` (PyInstaller bundle via [`EchoDownloadManager.spec`](EchoDownloadManager.spec))
-- `dist\EchoDownloadManager_Setup_1.0.0.exe` (Inno Setup wizard via [`EchoDownloadManager.iss`](EchoDownloadManager.iss))
 
 ---
 
