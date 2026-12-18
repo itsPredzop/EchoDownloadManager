@@ -57,7 +57,7 @@
 
 ---
 
-## Download and Install the App
+## installation
 
 [![GitHub Releases](https://img.shields.io/badge/GitHub_Releases-Download-181717?style=flat-square&logo=github)](https://github.com/itsPredzop/EchoDownloadManager/releases/latest) [![Windows](https://img.shields.io/badge/Windows_10%2F11_(x64)-2563EB?style=flat-square&logo=windows)](https://github.com/itsPredzop/EchoDownloadManager/releases/latest)
 
