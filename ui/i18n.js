@@ -825,7 +825,7 @@
 
   let currentLang = "en";
 
-  window.BabyloneI18n = {
+  window.EchoI18n = {
     setLanguage(langName) {
       const low = (langName || "").toLowerCase();
       currentLang = (low.includes("عرب") || low === "ar")

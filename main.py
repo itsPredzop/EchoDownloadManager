@@ -6,7 +6,7 @@ from pathlib import Path
 
 import webview
 
-from backend.engine import BabyloneApi, BabyloneEngine, get_windows_work_area
+from backend.engine import EchoApi, EchoEngine, get_windows_work_area
 
 
 def _acquire_single_instance_mutex():
@@ -49,8 +49,8 @@ def main() -> None:
             local_app_data = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
             data_dir = Path(local_app_data) / "EchoDownloadManager" / "data"
 
-    engine = BabyloneEngine(resource_dir, data_dir=data_dir)
-    api = BabyloneApi(engine)
+    engine = EchoEngine(resource_dir, data_dir=data_dir)
+    api = EchoApi(engine)
 
     work_left, work_top, work_w, work_h = get_windows_work_area()
     width = min(1200, max(940, work_w - 60))

@@ -42,8 +42,12 @@
     <!-- ABDM-style Action Toolbar -->
     <nav class="ab-toolbar">
       <div class="toolbar-group">
-        <button class="tb-btn primary" id="btnOpenAddUrl">
-          <i data-lucide="plus"></i><span data-i18n="add_url">Add URL</span>
+        <button class="tb-btn echo-add-btn" id="btnOpenAddUrl">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/>
+            <path d="M12 5v14"/>
+          </svg>
+          <span data-i18n="add_url">Add URL</span>
         </button>
         <button class="tb-btn" id="btnOpenImageExtractor">
           <i data-lucide="images"></i><span data-i18n="grab_images">Grab Images</span>
@@ -201,7 +205,7 @@
           <div class="view-subheader">
             <div class="view-subheader-left">
               <h2 data-i18n="settings_title">Settings</h2>
-              <span class="sub-desc" data-i18n="settings_sub">Configure Babylone engine, formats, queue rules, and appearance</span>
+              <span class="sub-desc" data-i18n="settings_sub">Configure Echo Download Manager engine, formats, queue rules, and appearance</span>
             </div>
             <button class="btn primary" id="btnSaveSettings"><i data-lucide="save"></i><span data-i18n="save_changes">Save Changes</span></button>
           </div>
@@ -215,7 +219,7 @@
               <button class="settings-nav-btn" data-sec="notifications"><i data-lucide="bell"></i><span data-i18n="set_notifications">Notifications</span></button>
               <button class="settings-nav-btn" data-sec="appearance"><i data-lucide="palette"></i><span data-i18n="set_appearance">Appearance</span></button>
               <button class="settings-nav-btn" data-sec="storage"><i data-lucide="hard-drive"></i><span data-i18n="set_storage">Storage</span></button>
-              <button class="settings-nav-btn" data-sec="about"><i data-lucide="info"></i><span data-i18n="set_about">About Babylone</span></button>
+              <button class="settings-nav-btn" data-sec="about"><i data-lucide="info"></i><span data-i18n="set_about">About Echo Download Manager</span></button>
             </aside>
 
             <div class="settings-panel">
@@ -224,7 +228,7 @@
                 <h2>General</h2>
                 <div class="setting-row">
                   <div class="setting-info">
-                    <strong data-i18n="set_startup_t">Launch Babylone on Windows startup</strong>
+                    <strong data-i18n="set_startup_t">Launch Echo Download Manager on Windows startup</strong>
                     <span data-i18n="set_startup_d">Automatically start minimized in the background when signing in.</span>
                   </div>
                   <label class="switch"><input type="checkbox" id="set-launchOnStartup"><span class="slider"></span></label>
@@ -232,7 +236,7 @@
                 <div class="setting-row">
                   <div class="setting-info">
                     <strong data-i18n="set_tray_t">Minimize to system tray on close</strong>
-                    <span data-i18n="set_tray_d">Keep Babylone running in the Windows notification area when closing the window.</span>
+                    <span data-i18n="set_tray_d">Keep Echo Download Manager running in the Windows notification area when closing the window.</span>
                   </div>
                   <label class="switch"><input type="checkbox" id="set-minimizeToTray"><span class="slider"></span></label>
                 </div>
@@ -459,7 +463,7 @@
                 <h2 data-i18n="set_storage">Storage</h2>
                 <div class="setting-row">
                   <div class="setting-info">
-                    <strong data-i18n="set_st_folder_t">Babylone Downloads Folder</strong>
+                    <strong data-i18n="set_st_folder_t">Echo Downloads Folder</strong>
                     <span id="storageFolderPath">—</span>
                   </div>
                   <span class="fmt-badge tabular" id="storageUsedBadge">0 B • 0 files</span>

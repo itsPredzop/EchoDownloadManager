@@ -44,8 +44,8 @@
     return /\.(png|jpe?g|webp|gif|bmp|svg|avif|ico)$/i.test(path);
   }
 
-  const t = (key) => (window.BabyloneI18n ? window.BabyloneI18n.t(key) : key);
-  const currentLang = () => (window.BabyloneI18n ? window.BabyloneI18n.getLang() : "en");
+  const t = (key) => (window.EchoI18n ? window.EchoI18n.t(key) : key);
+  const currentLang = () => (window.EchoI18n ? window.EchoI18n.getLang() : "en");
 
   const FILTER_LABEL_KEYS = {
     all: ["flt_all_title", "flt_all_sub"],
@@ -59,8 +59,8 @@
   };
 
   function applyLanguage(langName) {
-    if (!window.BabyloneI18n) return;
-    window.BabyloneI18n.setLanguage(langName);
+    if (!window.EchoI18n) return;
+    window.EchoI18n.setLanguage(langName);
     lastHomeSig = null;
     lastQueueSig = null;
     lastHistorySig = null;

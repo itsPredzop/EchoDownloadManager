@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import threading
@@ -24,6 +25,12 @@ try:
 except ImportError:
     winreg = None
 
+try:
+    import truststore
+    truststore.inject_into_ssl()
+except Exception:
+    pass
+
 import yt_dlp
 
 
@@ -38,6 +45,27 @@ def _parse_semver(ver: str) -> tuple:
     cleaned = re.sub(r"^v", "", (ver or "").strip(), flags=re.I)
     parts = re.findall(r"\d+", cleaned)
     return tuple(int(p) for p in parts[:4]) if parts else (0,)
+
+
+def _is_ssl_cert_error(err: Exception) -> bool:
+    msg = str(err).lower()
+    return (
+        "certificate_verify_failed" in msg
+        or "self-signed certificate" in msg
+        or "self signed certificate" in msg
+        or "unable to get local issuer certificate" in msg
+        or "ssl: cert" in msg
+    )
+
+
+def _urlopen_media(req: urllib.request.Request, timeout: float = 20):
+    """Open a media/metadata URL using Windows certs, falling back only on SSL cert-chain failures."""
+    try:
+        return urllib.request.urlopen(req, timeout=timeout)
+    except Exception as err:
+        if _is_ssl_cert_error(err):
+            return urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context())
+        raise
 
 
 class _DownloadInterrupted(Exception):
@@ -166,14 +194,14 @@ def get_windows_work_area() -> tuple[int, int, int, int]:
     return l, t, w, h
 
 
-class BabyloneEngine:
+class EchoEngine:
     def __init__(self, base_dir: Path, data_dir: Optional[Path] = None):
         self.base_dir = base_dir
         self.data_dir = data_dir if data_dir is not None else (base_dir / "data")
         self.data_dir.mkdir(parents=True, exist_ok=True)
-        self.state_file = self.data_dir / "babylone_state.json"
+        self.state_file = self.data_dir / "echo_state.json"
 
-        default_downloads = str(Path.home() / "Downloads" / "Babylone")
+        default_downloads = str(Path.home() / "Downloads" / "Echo")
         Path(default_downloads).mkdir(parents=True, exist_ok=True)
 
         self.lock = threading.RLock()
@@ -382,7 +410,7 @@ class BabyloneEngine:
         if not endpoint:
             return None
         try:
-            req = urllib.request.Request(endpoint, headers={"User-Agent": "Babylone/1.0"})
+            req = urllib.request.Request(endpoint, headers={"User-Agent": "Echo/1.0"})
             with urllib.request.urlopen(req, timeout=2.5) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             title = data.get("title")
@@ -791,9 +819,9 @@ class BabyloneEngine:
                 req = urllib.request.Request(
                     url,
                     method="HEAD",
-                    headers={"User-Agent": "Babylone/1.0 (+https://babylone.app)"},
+                    headers={"User-Agent": "Echo/1.0 (+https://github.com/itsPredzop/EchoDownloadManager)"},
                 )
-                with urllib.request.urlopen(req, timeout=3.5) as resp:
+                with _urlopen_media(req, timeout=3.5) as resp:
                     size = int(resp.headers.get("Content-Length", "0") or 0)
                     ctype = (resp.headers.get("Content-Type") or "").lower()
                     parsed = urllib.parse.urlparse(url)
@@ -852,8 +880,17 @@ class BabyloneEngine:
             if proxy:
                 ydl_opts["proxy"] = proxy
 
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(url, download=False)
+            try:
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                    info = ydl.extract_info(url, download=False)
+            except Exception as ssl_err:
+                if _is_ssl_cert_error(ssl_err):
+                    ydl_opts["nocheckcertificate"] = True
+                    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                        info = ydl.extract_info(url, download=False)
+                else:
+                    raise
+            if True:
                 if "entries" in info and info["entries"]:
                     info = info["entries"][0]
                 size = info.get("filesize") or info.get("filesize_approx") or 0
@@ -1296,14 +1333,67 @@ class BabyloneEngine:
             self._save_state_unlocked()
         return {"ok": True, "settings": self.state["settings"]}
 
+    def _resolve_existing_filepath(self, dl: Dict[str, Any]) -> str:
+        """Resolve the actual downloaded file on disk, handling yt-dlp postprocessor/extension changes."""
+        path = dl.get("filepath") or ""
+        if path and os.path.isfile(path):
+            return path
+
+        out_dir = dl.get("output_folder") or (os.path.dirname(path) if path else "") or self.state["settings"]["downloads"]["outputFolder"]
+        if not out_dir or not os.path.isdir(out_dir):
+            return ""
+
+        fname = dl.get("filename") or (os.path.basename(path) if path else "")
+        if fname:
+            cand = os.path.join(out_dir, fname)
+            if os.path.isfile(cand):
+                return cand
+
+        stem = os.path.splitext(fname)[0] if fname else sanitize_filename(dl.get("title") or "")
+        # Strip yt-dlp intermediate stream suffix like ".f137" or ".f140"
+        clean_stem = re.sub(r"\.f\d{2,4}$", "", stem, flags=re.I)
+        fmt_ext = (dl.get("format") or "").strip().lower()
+        stems = [s for s in (clean_stem, stem, sanitize_filename(dl.get("title") or "")) if s]
+        exts = [e for e in (fmt_ext, "mp4", "mkv", "webm", "mov", "mp3", "wav", "m4a", "ogg", "opus", "png", "jpg", "jpeg", "webp") if e]
+
+        for st in stems:
+            for ex in exts:
+                cand = os.path.join(out_dir, f"{st}.{ex}")
+                if os.path.isfile(cand):
+                    return cand
+
+        # Last resort: match files in out_dir starting with clean_stem (ignoring temp/part files)
+        try:
+            low_stems = [s.lower() for s in stems]
+            matches = []
+            for entry in os.scandir(out_dir):
+                if not entry.is_file():
+                    continue
+                low_name = entry.name.lower()
+                if low_name.endswith((".part", ".ytdl", ".tmp")):
+                    continue
+                entry_stem = os.path.splitext(low_name)[0]
+                if any(entry_stem == ls or entry_stem.startswith(ls + ".") for ls in low_stems):
+                    matches.append((entry.stat().st_mtime, entry.path))
+            if matches:
+                matches.sort(reverse=True)
+                return matches[0][1]
+        except OSError:
+            pass
+        return ""
+
     def open_file(self, dl_id: str) -> Dict[str, Any]:
         with self.lock:
             dl = self._find_dl(dl_id)
             if not dl:
                 return {"ok": False, "error": "Download not found."}
-            path = dl.get("filepath", "")
-        if path and os.path.exists(path):
-            os.startfile(path)
+            resolved = self._resolve_existing_filepath(dl)
+            if resolved and resolved != dl.get("filepath"):
+                dl["filepath"] = resolved
+                dl["filename"] = os.path.basename(resolved)
+                self._save_state_unlocked()
+        if resolved and os.path.isfile(resolved):
+            os.startfile(resolved)
             return {"ok": True}
         return {"ok": False, "error": "File does not exist on disk yet."}
 
@@ -1312,10 +1402,14 @@ class BabyloneEngine:
             dl = self._find_dl(dl_id)
             if not dl:
                 return {"ok": False, "error": "Download not found."}
-            path = dl.get("filepath", "")
-            folder = dl.get("output_folder", "")
-        if path and os.path.exists(path):
-            subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+            resolved = self._resolve_existing_filepath(dl)
+            if resolved and resolved != dl.get("filepath"):
+                dl["filepath"] = resolved
+                dl["filename"] = os.path.basename(resolved)
+                self._save_state_unlocked()
+            folder = dl.get("output_folder", "") or (os.path.dirname(resolved) if resolved else "")
+        if resolved and os.path.isfile(resolved):
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(resolved)])
             return {"ok": True}
         if folder and os.path.exists(folder):
             os.startfile(folder)
@@ -1524,7 +1618,7 @@ class BabyloneEngine:
                     "Upgrade-Insecure-Requests": "1",
                 },
             )
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            with _urlopen_media(req, timeout=8) as resp:
                 final_url = resp.geturl()
                 ctype = (resp.headers.get("Content-Type") or "").lower()
                 if "image/" in ctype:
@@ -1564,13 +1658,17 @@ class BabyloneEngine:
             if val:
                 candidates.append(val)
 
-        # <img src=... / data-src=... / srcset=...>
-        for attr in re.findall(r'<img[^>]+(?:src|data-src|data-original)=["\']([^"\']+)["\']', raw_html, re.I):
+        # <img src=... / data-src=... / data-lazy-src=... / srcset=...> and <source srcset=...>
+        for attr in re.findall(r'<(?:img|source)[^>]+(?:src|data-src|data-original|data-lazy-src)=["\']([^"\']+)["\']', raw_html, re.I):
             candidates.append(attr)
-        for srcset in re.findall(r'<img[^>]+srcset=["\']([^"\']+)["\']', raw_html, re.I):
+        for srcset in re.findall(r'<(?:img|source)[^>]+(?:srcset|data-srcset)=["\']([^"\']+)["\']', raw_html, re.I):
             first = srcset.split(",")[0].strip().split(" ")[0]
             if first:
                 candidates.append(first)
+        for lnk in re.findall(r'<link[^>]+rel=["\']image_src["\'][^>]+href=["\']([^"\']+)["\']', raw_html, re.I):
+            candidates.append(lnk)
+        for bg in re.findall(r'background-image\s*:\s*url\(\s*["\']?([^"\')\s]+)["\']?\s*\)', raw_html, re.I):
+            candidates.append(bg)
         # Direct image URLs in HTML/JSON
         for raw_u in re.findall(r'https?://[^\s"\'<>\\]+\.(?:png|jpe?g|webp|gif|svg|avif)(?:\?[^\s"\'<>\\]*)?', raw_html, re.I):
             candidates.append(raw_u)
@@ -1602,8 +1700,16 @@ class BabyloneEngine:
             if len(images) >= 80:
                 break
 
-        if not images and ('name="robots" content="noindex,nofollow"' in raw_html or "cf-browser-verification" in raw_html):
-            return {"ok": False, "error": "This website blocks automated page scanning (anti-bot / JS gate)."}
+        raw_low = raw_html.lower()
+        has_gate = any(
+            marker in raw_low
+            for marker in ("cf-browser-verification", "challenge-platform", "cf-turnstile", "g-recaptcha", "h-captcha")
+        )
+        if not images and has_gate:
+            return {
+                "ok": False,
+                "error": "This website requires human verification (anti-bot / CAPTCHA gate) and cannot be scanned automatically. Open the page in your browser and right-click an image → Send to Echo.",
+            }
 
         return {"ok": True, "page_title": page_title, "images": images}
 
@@ -2242,7 +2348,7 @@ class BabyloneEngine:
                         "Accept": "application/vnd.github+json",
                     },
                 )
-                with urllib.request.urlopen(req, timeout=8) as resp:
+                with _urlopen_media(req, timeout=8) as resp:
                     release = json.loads(resp.read().decode("utf-8"))
 
                 tag = (release.get("tag_name") or "").strip()
@@ -2649,7 +2755,7 @@ class BabyloneEngine:
     def _probe_range_support(self, url: str, headers: Dict[str, str]) -> tuple[bool, int]:
         try:
             hreq = urllib.request.Request(url, method="HEAD", headers=headers)
-            with urllib.request.urlopen(hreq, timeout=4) as resp:
+            with _urlopen_media(hreq, timeout=4) as resp:
                 accept_ranges = (resp.headers.get("Accept-Ranges") or "").lower()
                 length = int(resp.headers.get("Content-Length", "0") or 0)
                 if "bytes" in accept_ranges and length >= 1_048_576:
@@ -2661,7 +2767,7 @@ class BabyloneEngine:
             r_headers = dict(headers)
             r_headers["Range"] = "bytes=0-0"
             rreq = urllib.request.Request(url, headers=r_headers)
-            with urllib.request.urlopen(rreq, timeout=4) as resp:
+            with _urlopen_media(rreq, timeout=4) as resp:
                 if getattr(resp, "status", 200) == 206:
                     cr = resp.headers.get("Content-Range") or ""
                     m = re.search(r"/(\d+)$", cr)
@@ -2719,7 +2825,7 @@ class BabyloneEngine:
 
             try:
                 req = urllib.request.Request(url, headers=seg_headers)
-                with urllib.request.urlopen(req, timeout=20) as resp:
+                with _urlopen_media(req, timeout=20) as resp:
                     with open(part_path, mode, buffering=1048576) as out:
                         while True:
                             flag = self._active_flags.get(dl_id, "run")
@@ -2827,7 +2933,7 @@ class BabyloneEngine:
                 headers["Range"] = f"bytes={existing_size}-"
 
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=20) as resp:
+            with _urlopen_media(req, timeout=20) as resp:
                 status_code = getattr(resp, "status", 200)
                 content_len = int(resp.headers.get("Content-Length", "0") or 0)
                 if status_code == 206:
@@ -2944,9 +3050,22 @@ class BabyloneEngine:
                 final_path = d.get("filename")
                 with self.lock:
                     dl = self._find_dl(dl_id)
-                    if dl and final_path:
-                        dl["filepath"] = final_path
-                        dl["filename"] = os.path.basename(final_path)
+                    if dl and final_path and os.path.isfile(final_path):
+                        # Avoid locking onto intermediate format-id stream names like Title.f140.m4a
+                        if not re.search(r"\.f\d{2,4}\.[^.]+$", final_path, re.I):
+                            dl["filepath"] = final_path
+                            dl["filename"] = os.path.basename(final_path)
+
+        def postprocessor_hook(d: Dict[str, Any]) -> None:
+            if d.get("status") == "finished":
+                info = d.get("info_dict") or {}
+                final_path = info.get("filepath") or info.get("_filename") or d.get("filepath")
+                if final_path and os.path.isfile(final_path):
+                    with self.lock:
+                        dl = self._find_dl(dl_id)
+                        if dl:
+                            dl["filepath"] = final_path
+                            dl["filename"] = os.path.basename(final_path)
 
         height_map = {"4K": 2160, "1080p": 1080, "720p": 720, "480p": 480, "360p": 360}
         max_h = height_map.get(quality, 1080)
@@ -2982,6 +3101,7 @@ class BabyloneEngine:
             "outtmpl": outtmpl,
             "format": format_spec,
             "progress_hooks": [progress_hook],
+            "postprocessor_hooks": [postprocessor_hook],
             "continuedl": True,
             "concurrent_fragment_downloads": 16,
             "http_chunk_size": 10 * 1024 * 1024,
@@ -3033,14 +3153,19 @@ class BabyloneEngine:
         if proxy:
             ydl_opts["proxy"] = proxy
 
-        try:
+        def _exec_ytdlp(opts: Dict[str, Any]) -> None:
             try:
-                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                with yt_dlp.YoutubeDL(opts) as ydl:
                     ydl.download([url])
             except Exception as fmt_err:
+                if _is_ssl_cert_error(fmt_err) and not opts.get("nocheckcertificate"):
+                    ssl_opts = dict(opts)
+                    ssl_opts["nocheckcertificate"] = True
+                    _exec_ytdlp(ssl_opts)
+                    return
                 err_low = str(fmt_err).lower()
                 if "requested format is not available" in err_low or "merging of multiple formats" in err_low:
-                    fallback_opts = dict(ydl_opts)
+                    fallback_opts = dict(opts)
                     is_audio_only = (mode == "audio" or fmt in ("mp3", "wav"))
                     if is_audio_only:
                         fallback_opts["format"] = "bestaudio/ba/b[acodec!=none]/best"
@@ -3056,11 +3181,19 @@ class BabyloneEngine:
                         with yt_dlp.YoutubeDL(fallback_opts) as ydl:
                             ydl.download([url])
                     except Exception as fb_err:
+                        if _is_ssl_cert_error(fb_err) and not fallback_opts.get("nocheckcertificate"):
+                            fallback_opts["nocheckcertificate"] = True
+                            with yt_dlp.YoutubeDL(fallback_opts) as ydl:
+                                ydl.download([url])
+                            return
                         if not has_ffmpeg and not is_audio_only and mode != "video" and "requested format is not available" in str(fb_err).lower():
                             raise RuntimeError("FFmpeg is required to merge video + audio here. Install FFmpeg in Settings → Downloads.")
                         raise
                 else:
                     raise
+
+        try:
+            _exec_ytdlp(ydl_opts)
             dl_title = ""
             with self.lock:
                 dl = self._find_dl(dl_id)
@@ -3070,8 +3203,11 @@ class BabyloneEngine:
                     dl["eta_seconds"] = 0
                     dl["status"] = "completed"
                     dl["completed_at"] = time.time()
-                    if dl.get("filepath") and os.path.exists(dl["filepath"]):
-                        actual_size = os.path.getsize(dl["filepath"])
+                    resolved = self._resolve_existing_filepath(dl)
+                    if resolved:
+                        dl["filepath"] = resolved
+                        dl["filename"] = os.path.basename(resolved)
+                        actual_size = os.path.getsize(resolved)
                         dl["size_bytes"] = actual_size
                         dl["downloaded_bytes"] = actual_size
                     dl_title = dl.get("title", "Download")
@@ -3099,10 +3235,10 @@ class BabyloneEngine:
             self.notify("Download Failed", f"{dl_title}: {str(e)[:100]}", is_error=True)
 
 
-class BabyloneApi:
+class EchoApi:
     """Clean JS-exposed facade with no internal threads, locks, or WinForms window attributes."""
 
-    def __init__(self, engine: BabyloneEngine):
+    def __init__(self, engine: EchoEngine):
         self._e = engine
 
     def get_snapshot(self) -> Dict[str, Any]:
@@ -3338,7 +3474,7 @@ class BabyloneApi:
                     "Upgrade-Insecure-Requests": "1",
                 },
             )
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            with _urlopen_media(req, timeout=8) as resp:
                 final_url = resp.geturl()
                 ctype = (resp.headers.get("Content-Type") or "").lower()
                 if "image/" in ctype:
@@ -3378,13 +3514,17 @@ class BabyloneApi:
             if val:
                 candidates.append(val)
 
-        # <img src=... / data-src=... / srcset=...>
-        for attr in re.findall(r'<img[^>]+(?:src|data-src|data-original)=["\']([^"\']+)["\']', raw_html, re.I):
+        # <img src=... / data-src=... / data-lazy-src=... / srcset=...> and <source srcset=...>
+        for attr in re.findall(r'<(?:img|source)[^>]+(?:src|data-src|data-original|data-lazy-src)=["\']([^"\']+)["\']', raw_html, re.I):
             candidates.append(attr)
-        for srcset in re.findall(r'<img[^>]+srcset=["\']([^"\']+)["\']', raw_html, re.I):
+        for srcset in re.findall(r'<(?:img|source)[^>]+(?:srcset|data-srcset)=["\']([^"\']+)["\']', raw_html, re.I):
             first = srcset.split(",")[0].strip().split(" ")[0]
             if first:
                 candidates.append(first)
+        for lnk in re.findall(r'<link[^>]+rel=["\']image_src["\'][^>]+href=["\']([^"\']+)["\']', raw_html, re.I):
+            candidates.append(lnk)
+        for bg in re.findall(r'background-image\s*:\s*url\(\s*["\']?([^"\')\s]+)["\']?\s*\)', raw_html, re.I):
+            candidates.append(bg)
         # Direct image URLs in HTML/JSON
         for raw_u in re.findall(r'https?://[^\s"\'<>\\]+\.(?:png|jpe?g|webp|gif|svg|avif)(?:\?[^\s"\'<>\\]*)?', raw_html, re.I):
             candidates.append(raw_u)
@@ -3416,8 +3556,16 @@ class BabyloneApi:
             if len(images) >= 80:
                 break
 
-        if not images and ('name="robots" content="noindex,nofollow"' in raw_html or "cf-browser-verification" in raw_html):
-            return {"ok": False, "error": "This website blocks automated page scanning (anti-bot / JS gate)."}
+        raw_low = raw_html.lower()
+        has_gate = any(
+            marker in raw_low
+            for marker in ("cf-browser-verification", "challenge-platform", "cf-turnstile", "g-recaptcha", "h-captcha")
+        )
+        if not images and has_gate:
+            return {
+                "ok": False,
+                "error": "This website requires human verification (anti-bot / CAPTCHA gate) and cannot be scanned automatically. Open the page in your browser and right-click an image → Send to Echo.",
+            }
 
         return {"ok": True, "page_title": page_title, "images": images}
 
@@ -3738,7 +3886,7 @@ class BabyloneApi:
                     "Upgrade-Insecure-Requests": "1",
                 },
             )
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            with _urlopen_media(req, timeout=8) as resp:
                 final_url = resp.geturl()
                 ctype = (resp.headers.get("Content-Type") or "").lower()
                 if "image/" in ctype:
@@ -3778,13 +3926,17 @@ class BabyloneApi:
             if val:
                 candidates.append(val)
 
-        # <img src=... / data-src=... / srcset=...>
-        for attr in re.findall(r'<img[^>]+(?:src|data-src|data-original)=["\']([^"\']+)["\']', raw_html, re.I):
+        # <img src=... / data-src=... / data-lazy-src=... / srcset=...> and <source srcset=...>
+        for attr in re.findall(r'<(?:img|source)[^>]+(?:src|data-src|data-original|data-lazy-src)=["\']([^"\']+)["\']', raw_html, re.I):
             candidates.append(attr)
-        for srcset in re.findall(r'<img[^>]+srcset=["\']([^"\']+)["\']', raw_html, re.I):
+        for srcset in re.findall(r'<(?:img|source)[^>]+(?:srcset|data-srcset)=["\']([^"\']+)["\']', raw_html, re.I):
             first = srcset.split(",")[0].strip().split(" ")[0]
             if first:
                 candidates.append(first)
+        for lnk in re.findall(r'<link[^>]+rel=["\']image_src["\'][^>]+href=["\']([^"\']+)["\']', raw_html, re.I):
+            candidates.append(lnk)
+        for bg in re.findall(r'background-image\s*:\s*url\(\s*["\']?([^"\')\s]+)["\']?\s*\)', raw_html, re.I):
+            candidates.append(bg)
         # Direct image URLs in HTML/JSON
         for raw_u in re.findall(r'https?://[^\s"\'<>\\]+\.(?:png|jpe?g|webp|gif|svg|avif)(?:\?[^\s"\'<>\\]*)?', raw_html, re.I):
             candidates.append(raw_u)
@@ -3816,8 +3968,16 @@ class BabyloneApi:
             if len(images) >= 80:
                 break
 
-        if not images and ('name="robots" content="noindex,nofollow"' in raw_html or "cf-browser-verification" in raw_html):
-            return {"ok": False, "error": "This website blocks automated page scanning (anti-bot / JS gate)."}
+        raw_low = raw_html.lower()
+        has_gate = any(
+            marker in raw_low
+            for marker in ("cf-browser-verification", "challenge-platform", "cf-turnstile", "g-recaptcha", "h-captcha")
+        )
+        if not images and has_gate:
+            return {
+                "ok": False,
+                "error": "This website requires human verification (anti-bot / CAPTCHA gate) and cannot be scanned automatically. Open the page in your browser and right-click an image → Send to Echo.",
+            }
 
         return {"ok": True, "page_title": page_title, "images": images}
 

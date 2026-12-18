@@ -9,7 +9,7 @@ Send any webpage, video, audio track, image, or thumbnail directly from **Google
    - **Edge**: `edge://extensions`
 2. Enable **Developer mode** (top-right in Chrome, bottom-left/top-right in Edge).
 3. Click **Load unpacked** and select this folder:
-   `f:\Babylone\Echo-Extension`
+   `EchoDownloadManager\Echo-Extension`
 
 ## Features
 

@@ -15,11 +15,13 @@ hiddenimports = [
     "PIL._tkinter_finder",
     "bottle",
     "qrcode",
+    "truststore",
+    "certifi",
     "cffi",
     "pycparser",
 ]
 
-for pkg in ("webview", "pythonnet", "clr_loader", "yt_dlp", "pystray"):
+for pkg in ("webview", "pythonnet", "clr_loader", "yt_dlp", "pystray", "truststore", "certifi"):
     pkg_datas, pkg_bins, pkg_hidden = collect_all(pkg)
     datas += pkg_datas
     binaries += pkg_bins
