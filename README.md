@@ -12,7 +12,7 @@
 [![License](https://img.shields.io/github/license/itsPredzop/EchoDownloadManager?style=flat-square&color=16A34A)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/itsPredzop/EchoDownloadManager/total?style=flat-square&color=7C3AED)](https://github.com/itsPredzop/EchoDownloadManager/releases)
 
-[Download Installer](https://github.com/itsPredzop/EchoDownloadManager/releases/latest) · [Features](#-features) · [Screenshots](#-screenshots) · [Browser Extension](#-browser-extension) · [Contributing](CONTRIBUTING.md)
+[Download Installer](https://github.com/itsPredzop/EchoDownloadManager/releases/latest) · [Features](#features) · [Screenshots](#-screenshots) · [Browser Extension](#-browser-extension) · [Contributing](CONTRIBUTING.md)
 
 <br />
 
@@ -44,26 +44,16 @@
 
 ---
 
-## ✨ Features
+## Features
 
-### 🚀 Downloads & Queue Management
-- **Multi-Platform Media Support:** YouTube, Vimeo, TikTok, Instagram, Facebook, Telegram, Pinterest, X / Twitter, SoundCloud, Spotify, Suno AI, Twitch, Reddit, GitHub, and direct HTTP file links.
-- **Concurrent Queue & Bandwidth Control:** Configurable parallel download limit, global speed limiter (KB/s), automatic retry on error, drag-and-drop queue reordering, pause/resume, and completion actions.
-- **Smart Duplicate Handling:** Prompts to auto-rename, overwrite, or skip when a file or URL already exists.
-- **Live Speed Monitor:** Real-time transfer speed sparkline, ETA, progress tracking, and per-category filtering.
-
-### 🎞️ Formats, Trimming & Image Tools
-- **Flexible Video & Audio Outputs:** Export in `MP4`, `MKV`, `WebM`, `MOV`, `MP3`, or `WAV` with selectable quality (`4K`, `1080p`, `720p`, `480p`, `320 kbps`, `Lossless`) and embedded metadata/thumbnails.
-- **Clip Range Trimming:** Download specific start-to-end segments of videos or audio tracks without fetching the full file.
-- **Webpage Image Extractor & Gallery:** Scan any webpage for images, preview thumbnails, batch-download, convert between `PNG`, `JPG`, `WebP`, `GIF`, `BMP`, `ICO`, and `PDF`, or strip EXIF metadata for privacy.
-
-### 🧩 Desktop Experience & Integration
-- **Automatic FFmpeg Setup:** Automatically downloads and configures FFmpeg/FFprobe in the background on first launch if not already installed.
-- **Browser Extension Bridge:** Built-in local loopback bridge (`127.0.0.1:47392`) for the **Send to Echo** Chrome/Edge extension, complete with domain/URL exclusion rules.
-- **Mobile QR Transfer:** Serve any completed download over local Wi-Fi and scan a generated QR code to grab the file on your phone.
-- **System Tray & Clipboard Monitor:** Minimize to tray, optional launch on Windows startup, and instant clipboard URL detection.
-- **In-App Auto-Updater:** Checks GitHub Releases automatically, verifies SHA-256 checksums, and applies updates silently without manually clicking through the setup wizard.
-- **Themes & Languages:** Switchable **Dark** and **Light** themes with **English**, **French**, and **Arabic** UI translations.
+- ⚡ Fast Multi-Connection & Media Downloads (YouTube, TikTok, Vimeo, Direct HTTP & more)
+- 🎞️ Video, Audio, Clip Trimming & Format Conversion (with Auto FFmpeg)
+- 🖼️ Webpage Image Extractor, Converter & EXIF Stripper
+- 📋 Smart Download Queue, Speed Limiter & Clipboard Monitor
+- 🌐 Chrome / Edge Browser Extension & QR Wi-Fi Mobile Transfer
+- 🌙 Dark & Light Themes with Modern UI (English, French, Arabic)
+- 🔄 Silent In-App Auto-Updates
+- ❤️ Free and Open Source
 
 ---
 
