@@ -103,32 +103,6 @@ To load it locally in Chrome or Edge:
 
 ---
 
-## 📁 Project Structure
-
-```text
-EchoDownloadManager/
-├── main.py                    # Application entry point, single-instance mutex, WebView window
-├── backend/
-│   ├── __init__.py
-│   └── engine.py              # Download engine, yt-dlp/HTTP workers, bridge, QR server, auto-updater
-├── ui/
-│   ├── index.html             # Desktop UI layout
-│   ├── styles.css             # Dark & Light themes
-│   ├── app.js                 # Frontend state & pywebview API bindings
-│   ├── i18n.js                # English / French / Arabic translations
-│   └── vendor/                # Bundled Lucide icons
-├── Echo-Extension/            # Manifest V3 Chrome/Edge extension ("Send to Echo")
-├── installer/                 # Inno Setup wizard graphics & info pages
-├── EchoDownloadManager.spec   # PyInstaller build specification
-├── EchoDownloadManager.iss    # Inno Setup installer script
-├── build_exe.bat              # PyInstaller build script
-├── build_installer.bat        # Full app + installer build script
-├── requirements.txt           # Python dependencies
-└── version_info.txt           # Windows PE file version metadata
-```
-
----
-
 ## 🤝 Contributing
 
 Contributions, bug reports, and feature requests are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) to get started, or open an issue on [GitHub Issues](https://github.com/itsPredzop/EchoDownloadManager/issues).
